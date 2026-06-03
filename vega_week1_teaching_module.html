@@ -1,0 +1,759 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --orange: #E85D26;
+    --orange-light: #FDF0EB;
+    --orange-mid: #F5A87A;
+    --orange-dark: #993C1D;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+  }
+  body { font-family: var(--font-sans); }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+
+  /* Header */
+  .header {
+    padding: 1.5rem 1.5rem 1rem;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    display: flex; align-items: flex-start; gap: 1rem;
+  }
+  .badge-program {
+    background: var(--orange-light); color: var(--orange-dark);
+    font-size: 11px; font-weight: 500; padding: 4px 10px;
+    border-radius: 99px; white-space: nowrap; margin-top: 2px;
+  }
+  .header-meta { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; }
+  .header-meta span { margin-right: 12px; }
+
+  /* Progress strip */
+  .progress-strip {
+    display: flex; gap: 6px; padding: 1rem 1.5rem;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    overflow-x: auto;
+  }
+  .week-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 500;
+    border: 0.5px solid var(--color-border-tertiary);
+    background: var(--color-background-primary);
+    color: var(--color-text-secondary); cursor: pointer; white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .week-pill.active {
+    background: var(--orange); color: #fff; border-color: var(--orange);
+  }
+  .week-pill.done { background: var(--teal-light); color: var(--teal); border-color: var(--teal); }
+
+  /* Day tabs */
+  .day-nav {
+    display: flex; gap: 4px; padding: 1rem 1.5rem 0;
+  }
+  .day-tab {
+    padding: 7px 16px; border-radius: var(--border-radius-md);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    border: 0.5px solid var(--color-border-tertiary);
+    background: var(--color-background-primary);
+    color: var(--color-text-secondary);
+    transition: all 0.15s;
+  }
+  .day-tab.active {
+    background: var(--color-background-secondary);
+    border-color: var(--color-border-secondary);
+    color: var(--color-text-primary);
+  }
+
+  /* Day content */
+  .day-content { padding: 1.25rem 1.5rem; }
+
+  .day-hero {
+    background: var(--color-background-secondary);
+    border-radius: var(--border-radius-lg);
+    border: 0.5px solid var(--color-border-tertiary);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    display: flex; align-items: flex-start; gap: 1rem;
+  }
+  .day-icon {
+    width: 40px; height: 40px; border-radius: var(--border-radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .day-title { font-size: 15px; font-weight: 500; margin-bottom: 3px; }
+  .day-subtitle { font-size: 13px; color: var(--color-text-secondary); }
+
+  /* Sessions */
+  .session-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1rem; }
+  .session-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .session-card:hover { border-color: var(--color-border-secondary); }
+  .session-card.expanded { border-color: var(--color-border-secondary); }
+  .session-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px;
+  }
+  .session-type-badge {
+    font-size: 11px; font-weight: 500; padding: 3px 8px;
+    border-radius: 99px; white-space: nowrap; flex-shrink: 0;
+  }
+  .badge-lecture { background: var(--blue-light); color: var(--blue); }
+  .badge-lab { background: var(--teal-light); color: var(--teal); }
+  .badge-quiz { background: var(--purple-light); color: var(--purple); }
+  .badge-activity { background: var(--amber-light); color: var(--amber); }
+  .badge-discussion { background: var(--orange-light); color: var(--orange-dark); }
+
+  .session-name { font-size: 14px; font-weight: 500; flex: 1; }
+  .session-duration { font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; }
+  .session-chevron { font-size: 14px; color: var(--color-text-secondary); transition: transform 0.2s; }
+  .session-card.expanded .session-chevron { transform: rotate(180deg); }
+
+  .session-body {
+    display: none; padding: 0 14px 14px; border-top: 0.5px solid var(--color-border-tertiary);
+    margin-top: 0;
+  }
+  .session-card.expanded .session-body { display: block; }
+  .session-body-inner { padding-top: 12px; }
+
+  .objectives-list {
+    list-style: none; display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px;
+  }
+  .objectives-list li {
+    font-size: 13px; color: var(--color-text-secondary);
+    display: flex; gap: 6px; align-items: flex-start;
+  }
+  .objectives-list li::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--orange); flex-shrink: 0; margin-top: 5px;
+  }
+
+  .materials-row {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+  }
+  .material-chip {
+    font-size: 11px; padding: 3px 9px; border-radius: 99px;
+    border: 0.5px solid var(--color-border-secondary);
+    background: var(--color-background-secondary);
+    color: var(--color-text-secondary);
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  .section-label {
+    font-size: 11px; font-weight: 500; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--color-text-secondary);
+    margin-bottom: 6px;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    padding: 1rem 1.5rem;
+    border-top: 0.5px solid var(--color-border-tertiary);
+  }
+  .stat-cell { text-align: center; }
+  .stat-num { font-size: 18px; font-weight: 500; }
+  .stat-lbl { font-size: 11px; color: var(--color-text-secondary); margin-top: 1px; }
+
+  /* Outcome map */
+  .outcome-section { padding: 0 1.5rem 1.5rem; }
+  .outcome-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .outcome-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 12px 14px;
+  }
+  .outcome-icon { font-size: 18px; margin-bottom: 5px; color: var(--color-text-secondary); }
+  .outcome-title { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  .outcome-desc { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+
+  .divider { height: 0.5px; background: var(--color-border-tertiary); margin: 0; }
+  .section-heading {
+    font-size: 12px; font-weight: 500; color: var(--color-text-secondary);
+    padding: 0.75rem 1.5rem 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .hidden { display: none; }
+</style>
+
+<h2 class="sr-only">Vega Summer Program 2026 — Week 1 Teaching Module: Robot Hardware and Programming</h2>
+
+<div class="header">
+  <div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+      <span style="font-size:17px;font-weight:500;">Week 1 — Robot Hardware &amp; Programming</span>
+      <span class="badge-program">Program 1</span>
+    </div>
+    <div class="header-meta">
+      <span><i class="ti ti-calendar" aria-hidden="true"></i> June 1–7, 2026</span>
+      <span><i class="ti ti-users" aria-hidden="true"></i> Undergrad / Postgrad / Professionals</span>
+      <span><i class="ti ti-map-pin" aria-hidden="true"></i> Hybrid — online + Noida lab</span>
+    </div>
+  </div>
+</div>
+
+<div class="progress-strip">
+  <div class="week-pill active"><i class="ti ti-player-play" aria-hidden="true"></i>Week 1 · Hardware &amp; Programming</div>
+  <div class="week-pill"><i class="ti ti-lock" aria-hidden="true"></i>Week 2 · ROS &amp; AI</div>
+  <div class="week-pill"><i class="ti ti-lock" aria-hidden="true"></i>Week 3 · Industry Project</div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-cell"><div class="stat-num" style="color:var(--orange);">5</div><div class="stat-lbl">Teaching days</div></div>
+  <div class="stat-cell"><div class="stat-num" style="color:var(--teal);">14</div><div class="stat-lbl">Sessions</div></div>
+  <div class="stat-cell"><div class="stat-num" style="color:var(--blue);">18h</div><div class="stat-lbl">Total hours</div></div>
+  <div class="stat-cell"><div class="stat-num" style="color:var(--purple);">6</div><div class="stat-lbl">Lab practicals</div></div>
+</div>
+
+<div class="divider"></div>
+
+<div class="day-nav" id="dayNav">
+  <button class="day-tab active" data-day="1">Day 1</button>
+  <button class="day-tab" data-day="2">Day 2</button>
+  <button class="day-tab" data-day="3">Day 3</button>
+  <button class="day-tab" data-day="4">Day 4</button>
+  <button class="day-tab" data-day="5">Day 5</button>
+</div>
+
+<div id="dayPanels">
+
+  <!-- DAY 1 -->
+  <div class="day-content" data-panel="1">
+    <div class="day-hero">
+      <div class="day-icon" style="background:var(--orange-light);color:var(--orange);">
+        <i class="ti ti-robot" aria-hidden="true"></i>
+      </div>
+      <div>
+        <div class="day-title">Day 1 — Introduction to Robotic Arms</div>
+        <div class="day-subtitle">Orientation · Anatomy of a robot · Industry context · First contact with Orangewood hardware</div>
+      </div>
+    </div>
+    <div class="session-grid">
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">Program orientation &amp; roadmap</span>
+          <span class="session-duration">45 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Understand the 3-week curriculum arc and weekly milestones</li>
+              <li>Get familiar with Orangewood Labs — its products, YC background, and engineering culture</li>
+              <li>Meet mentors: Aditya Bhatia (CPO), Yuvraj Mehta, Rudranil Bose, Jiya Nagpal</li>
+              <li>Set up communication channels — WhatsApp group, resource links</li>
+            </ul>
+            <p class="section-label">Delivery notes</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;">Live Zoom kick-off. Mentors introduce themselves. Show the Week 3 demo day video to set expectations. Allow 10 min Q&amp;A. Share onboarding doc with Python setup guide.</p>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-file-description" aria-hidden="true"></i> Curriculum PDF</span>
+              <span class="material-chip"><i class="ti ti-brand-youtube" aria-hidden="true"></i> Orangewood intro video</span>
+              <span class="material-chip"><i class="ti ti-brand-python" aria-hidden="true"></i> Python setup guide</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">Anatomy of a robotic arm</span>
+          <span class="session-duration">90 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Identify degrees of freedom (DOF) and why 6-DOF matters for industrial use</li>
+              <li>Name and describe every joint type: revolute, prismatic, spherical</li>
+              <li>Understand the structure: base → link → joint → end-effector chain</li>
+              <li>Learn how Orangewood's cobot arm differs from traditional industrial arms</li>
+            </ul>
+            <p class="section-label">Key concepts covered</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;margin-bottom:8px;">Serial vs parallel manipulators · Workspace volume · Singularities (conceptual) · Payload and reach specs · Comparison: UR5, Kuka iiwa, Orangewood Iris</p>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-presentation" aria-hidden="true"></i> Slide deck (40 slides)</span>
+              <span class="material-chip"><i class="ti ti-3d-rotate" aria-hidden="true"></i> 3D arm model (online viewer)</span>
+              <span class="material-chip"><i class="ti ti-file-text" aria-hidden="true"></i> Iris arm spec sheet</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-activity"><i class="ti ti-pencil" aria-hidden="true"></i> Activity</span>
+          <span class="session-name">Label-the-arm worksheet</span>
+          <span class="session-duration">30 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Description</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;">Students receive a blank diagram of Orangewood's Iris arm and must label all joints, links, base, and end-effector. Then identify which joints are revolute vs prismatic. Share completed diagrams in group chat for peer feedback.</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);margin-top:8px;">Deliverable: uploaded photo/screenshot of completed worksheet to WhatsApp group.</p>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-download" aria-hidden="true"></i> Blank worksheet PDF</span>
+              <span class="material-chip"><i class="ti ti-check" aria-hidden="true"></i> Answer key (mentor only)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- DAY 2 -->
+  <div class="day-content hidden" data-panel="2">
+    <div class="day-hero">
+      <div class="day-icon" style="background:var(--blue-light);color:var(--blue);">
+        <i class="ti ti-bolt" aria-hidden="true"></i>
+      </div>
+      <div>
+        <div class="day-title">Day 2 — Actuators, Sensors &amp; Control Electronics</div>
+        <div class="day-subtitle">What makes a robot move, sense, and think at the hardware level</div>
+      </div>
+    </div>
+    <div class="session-grid">
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">Actuators — motors, servos &amp; drives</span>
+          <span class="session-duration">75 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Differentiate DC motors, stepper motors, and servo motors by use case</li>
+              <li>Understand brushless DC (BLDC) motors and why cobots use them</li>
+              <li>Learn torque, RPM, and gear ratio calculations in practical terms</li>
+              <li>Understand how motor drivers (PWM signals) interface with a controller</li>
+            </ul>
+            <p class="section-label">Mini demo</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;">Mentor live-streams a servo and a BLDC motor on the Orangewood arm. Students observe how the joint responds to different PWM signals sent from a laptop.</p>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-presentation" aria-hidden="true"></i> Actuators slide deck</span>
+              <span class="material-chip"><i class="ti ti-brand-youtube" aria-hidden="true"></i> BLDC explainer clip (8 min)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">Sensors &amp; encoders</span>
+          <span class="session-duration">60 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Understand incremental vs absolute encoders — how position feedback works</li>
+              <li>Survey sensors used on cobots: force/torque sensors, proximity sensors, vision cameras</li>
+              <li>Learn about IMUs and how they contribute to arm stability</li>
+              <li>Understand sensor fusion concept at a high level</li>
+            </ul>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-presentation" aria-hidden="true"></i> Sensors slide deck</span>
+              <span class="material-chip"><i class="ti ti-file-text" aria-hidden="true"></i> Encoder datasheet walkthrough</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lab"><i class="ti ti-tools" aria-hidden="true"></i> Lab</span>
+          <span class="session-name">Read sensor output — live data lab</span>
+          <span class="session-duration">60 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Hands-on task</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;margin-bottom:8px;">Students connect to the Orangewood hardware platform (remote API access provided). Using the Python SDK, read joint encoder values in a loop and plot them in real time using matplotlib. Identify what "home position" looks like in encoder ticks.</p>
+            <p class="section-label">Starter code snippet</p>
+            <div style="background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px;font-family:var(--font-mono);font-size:12px;line-height:1.7;color:var(--color-text-primary);">
+              <span style="color:var(--teal);">from</span> orangewood_sdk <span style="color:var(--teal);">import</span> ArmClient<br>
+              arm = ArmClient(<span style="color:var(--orange-dark);">"session_token"</span>)<br>
+              <span style="color:var(--teal);">for</span> _ <span style="color:var(--teal);">in</span> range(50):<br>
+              &nbsp;&nbsp;joints = arm.get_joint_angles()<br>
+              &nbsp;&nbsp;<span style="color:var(--blue);">print</span>(joints)
+            </div>
+            <div class="materials-row" style="margin-top:10px;">
+              <span class="material-chip"><i class="ti ti-brand-python" aria-hidden="true"></i> Starter notebook (.ipynb)</span>
+              <span class="material-chip"><i class="ti ti-wifi" aria-hidden="true"></i> Remote access credentials</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-quiz"><i class="ti ti-help" aria-hidden="true"></i> Quiz</span>
+          <span class="session-name">Day 2 check-in quiz</span>
+          <span class="session-duration">15 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;">5 MCQs on actuator types, encoder function, and sensor selection for a given scenario. Auto-graded Google Form. Mentor reviews low-scoring areas at the start of Day 3.</p>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-forms" aria-hidden="true"></i> Google Form link</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- DAY 3 -->
+  <div class="day-content hidden" data-panel="3">
+    <div class="day-hero">
+      <div class="day-icon" style="background:var(--teal-light);color:var(--teal);">
+        <i class="ti ti-brand-python" aria-hidden="true"></i>
+      </div>
+      <div>
+        <div class="day-title">Day 3 — Python for Robotics</div>
+        <div class="day-subtitle">Control loops · Data structures for robot state · Orangewood hardware SDK basics</div>
+      </div>
+    </div>
+    <div class="session-grid">
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">Python fundamentals for robotics</span>
+          <span class="session-duration">60 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Review Python data types critical for robotics: lists, tuples, numpy arrays</li>
+              <li>Understand why numpy is ubiquitous — vectorized math on joint angle arrays</li>
+              <li>Work with dictionaries for robot state representation</li>
+              <li>Write clean modular functions — essential for readable robot code</li>
+              <li>Introduce time module and why real-time loops need precise sleep intervals</li>
+            </ul>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-notebook" aria-hidden="true"></i> Jupyter notebook</span>
+              <span class="material-chip"><i class="ti ti-brand-python" aria-hidden="true"></i> numpy cheat sheet</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">Control loops &amp; feedback fundamentals</span>
+          <span class="session-duration">60 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Understand open-loop vs closed-loop control with robot analogies</li>
+              <li>Conceptual introduction to PID control — what P, I, D each correct</li>
+              <li>Implement a simplified proportional controller in Python from scratch</li>
+              <li>Understand why robots use cascaded control loops (position → velocity → torque)</li>
+            </ul>
+            <p class="section-label">Worked example</p>
+            <div style="background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px;font-family:var(--font-mono);font-size:12px;line-height:1.7;color:var(--color-text-primary);">
+              <span style="color:var(--teal);">def</span> <span style="color:var(--blue);">p_controller</span>(target, current, kp=<span style="color:var(--orange-dark);">0.5</span>):<br>
+              &nbsp;&nbsp;error = target - current<br>
+              &nbsp;&nbsp;<span style="color:var(--teal);">return</span> kp * error<br><br>
+              output = p_controller(<span style="color:var(--orange-dark);">90.0</span>, <span style="color:var(--orange-dark);">45.0</span>)<br>
+              <span style="color:var(--blue);">print</span>(<span style="color:var(--orange-dark);">f"Motor command: {output:.2f}"</span>)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lab"><i class="ti ti-tools" aria-hidden="true"></i> Lab</span>
+          <span class="session-name">Move a joint with Python — first command</span>
+          <span class="session-duration">90 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Milestone lab</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;margin-bottom:10px;">Using the Orangewood Python SDK, students write a script that moves Joint 1 to a target angle, reads the actual angle back, computes the error, and loops until error &lt; 1°. This is their first real control loop running on actual hardware.</p>
+            <p class="section-label">Acceptance criteria</p>
+            <ul class="objectives-list">
+              <li>Script runs without errors</li>
+              <li>Joint reaches target within ±2° in under 5 seconds</li>
+              <li>Error value printed at each step</li>
+              <li>Code submitted to mentor via WhatsApp</li>
+            </ul>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-notebook" aria-hidden="true"></i> Lab template notebook</span>
+              <span class="material-chip"><i class="ti ti-file-description" aria-hidden="true"></i> SDK docs</span>
+              <span class="material-chip"><i class="ti ti-wifi" aria-hidden="true"></i> Remote arm access</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- DAY 4 -->
+  <div class="day-content hidden" data-panel="4">
+    <div class="day-hero">
+      <div class="day-icon" style="background:var(--purple-light);color:var(--purple);">
+        <i class="ti ti-math-function" aria-hidden="true"></i>
+      </div>
+      <div>
+        <div class="day-title">Day 4 — Kinematics: Forward &amp; Inverse</div>
+        <div class="day-subtitle">The math behind robot motion — from joint angles to Cartesian positions and back</div>
+      </div>
+    </div>
+    <div class="session-grid">
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">Forward kinematics &amp; coordinate transforms</span>
+          <span class="session-duration">90 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Understand homogeneous transformation matrices (rotation + translation in one)</li>
+              <li>Build the FK chain for a 2-DOF planar arm by hand, then verify with numpy</li>
+              <li>Understand Denavit-Hartenberg (D-H) parameters conceptually</li>
+              <li>Compute end-effector position given all joint angles using Orangewood's FK API</li>
+            </ul>
+            <p style="font-size:13px;color:var(--color-text-secondary);margin-top:8px;line-height:1.6;">Emphasis on geometric intuition first, matrix algebra second. Use visual tools (online FK simulators) before code.</p>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-presentation" aria-hidden="true"></i> FK slides (35 slides)</span>
+              <span class="material-chip"><i class="ti ti-external-link" aria-hidden="true"></i> Online FK simulator</span>
+              <span class="material-chip"><i class="ti ti-notebook" aria-hidden="true"></i> numpy FK notebook</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">Inverse kinematics — intuition &amp; methods</span>
+          <span class="session-duration">60 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Understand the IK problem: given a target pose, find joint angles</li>
+              <li>Learn why IK is harder than FK — multiple solutions, singularities, no closed form for 6-DOF</li>
+              <li>Survey IK approaches: analytical, numerical (Jacobian pseudo-inverse), learning-based</li>
+              <li>Use Orangewood's built-in IK solver to move the end-effector to a Cartesian position</li>
+            </ul>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-presentation" aria-hidden="true"></i> IK slides</span>
+              <span class="material-chip"><i class="ti ti-brand-youtube" aria-hidden="true"></i> IK visualization video</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lab"><i class="ti ti-tools" aria-hidden="true"></i> Lab</span>
+          <span class="session-name">Pick a point in space — IK lab</span>
+          <span class="session-duration">75 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Task description</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;margin-bottom:10px;">Students specify 3 Cartesian waypoints (x, y, z) and use Orangewood's IK API to compute joint angles for each. Then command the arm to move sequentially through all 3 waypoints. Verify physically via the arm's live video feed.</p>
+            <p class="section-label">Stretch goal</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);">Add linear interpolation between waypoints for a smooth trajectory.</p>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-notebook" aria-hidden="true"></i> IK lab notebook</span>
+              <span class="material-chip"><i class="ti ti-video" aria-hidden="true"></i> Live arm camera feed</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- DAY 5 -->
+  <div class="day-content hidden" data-panel="5">
+    <div class="day-hero">
+      <div class="day-icon" style="background:var(--amber-light);color:var(--amber);">
+        <i class="ti ti-checklist" aria-hidden="true"></i>
+      </div>
+      <div>
+        <div class="day-title">Day 5 — End-Effectors, Trajectory Planning &amp; Week 1 Review</div>
+        <div class="day-subtitle">Grippers · Tool frames · Trajectory fundamentals · Assessment &amp; bridge to Week 2</div>
+      </div>
+    </div>
+    <div class="session-grid">
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">End-effectors &amp; tool frames</span>
+          <span class="session-duration">60 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Survey end-effector types: parallel grippers, suction cups, magnetic, custom tool flanges</li>
+              <li>Understand the tool center point (TCP) and how to define a tool frame</li>
+              <li>Learn payload limits and how gripper mass affects arm dynamics</li>
+              <li>Hands-on: change the active tool frame in Orangewood's API and observe FK output change</li>
+            </ul>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-presentation" aria-hidden="true"></i> End-effector slides</span>
+              <span class="material-chip"><i class="ti ti-file-description" aria-hidden="true"></i> TCP definition guide</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lecture"><i class="ti ti-presentation" aria-hidden="true"></i> Lecture</span>
+          <span class="session-name">Trajectory planning fundamentals</span>
+          <span class="session-duration">45 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Learning objectives</p>
+            <ul class="objectives-list">
+              <li>Understand joint-space vs task-space trajectories and when to use each</li>
+              <li>Introduction to trapezoidal velocity profiles — constant acceleration/deceleration</li>
+              <li>Understand why smooth trajectories reduce mechanical wear and improve precision</li>
+              <li>Preview: how MoveIt (Week 2) automates trajectory planning</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-lab"><i class="ti ti-tools" aria-hidden="true"></i> Lab</span>
+          <span class="session-name">Draw a shape — trajectory integration lab</span>
+          <span class="session-duration">75 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Capstone lab for Week 1</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);line-height:1.6;margin-bottom:8px;">Students program the arm to trace a square (4 waypoints) using IK + linear interpolation. This integrates Day 3 (Python), Day 4 (IK), and Day 5 (trajectory) concepts into one cohesive script. Record a short video of the arm running.</p>
+            <p class="section-label">Submission</p>
+            <p style="font-size:13px;color:var(--color-text-secondary);">Python script + 15-second screen recording of the arm moving. Shared in WhatsApp group.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card" onclick="toggleSession(this)">
+        <div class="session-header">
+          <span class="session-type-badge badge-discussion"><i class="ti ti-message-circle" aria-hidden="true"></i> Discussion</span>
+          <span class="session-name">Week 1 review &amp; Week 2 preview</span>
+          <span class="session-duration">45 min</span>
+          <i class="ti ti-chevron-down session-chevron" aria-hidden="true"></i>
+        </div>
+        <div class="session-body">
+          <div class="session-body-inner">
+            <p class="section-label">Session structure</p>
+            <ul class="objectives-list">
+              <li>Mentor-led recap: top 5 concepts from Week 1 every student must know cold</li>
+              <li>Student demos: 2–3 volunteers share their square-drawing arm video</li>
+              <li>Common mistakes review: typical errors seen in lab submissions</li>
+              <li>Bridge to Week 2: what ROS 2 is and why it's the universal language of robotics</li>
+              <li>Motivating demo: Orangewood arm running a full ROS 2 + AI pipeline (what they'll build)</li>
+            </ul>
+            <div class="materials-row">
+              <span class="material-chip"><i class="ti ti-checklist" aria-hidden="true"></i> Week 1 concept checklist</span>
+              <span class="material-chip"><i class="ti ti-brand-youtube" aria-hidden="true"></i> ROS 2 intro video</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="divider"></div>
+<div class="section-heading">Week 1 outcomes</div>
+<div class="outcome-section">
+  <div class="outcome-grid">
+    <div class="outcome-card">
+      <div class="outcome-icon"><i class="ti ti-robot" aria-hidden="true"></i></div>
+      <div class="outcome-title">Hardware literacy</div>
+      <div class="outcome-desc">Can identify, name, and explain every physical component on a robotic arm — joints, actuators, sensors, end-effectors</div>
+    </div>
+    <div class="outcome-card">
+      <div class="outcome-icon"><i class="ti ti-brand-python" aria-hidden="true"></i></div>
+      <div class="outcome-title">First real hardware commands</div>
+      <div class="outcome-desc">Written Python scripts that read joint state and command motion on Orangewood's actual hardware via the SDK</div>
+    </div>
+    <div class="outcome-card">
+      <div class="outcome-icon"><i class="ti ti-math-function" aria-hidden="true"></i></div>
+      <div class="outcome-title">Kinematics intuition</div>
+      <div class="outcome-desc">Understands FK (joint angles → Cartesian pose) and IK (Cartesian pose → joint angles) and when each is used</div>
+    </div>
+    <div class="outcome-card">
+      <div class="outcome-icon"><i class="ti ti-route" aria-hidden="true"></i></div>
+      <div class="outcome-title">Trajectory fundamentals</div>
+      <div class="outcome-desc">Can plan and execute a multi-waypoint trajectory with smooth velocity profiles — fully ready for ROS 2 in Week 2</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleSession(card) {
+  card.classList.toggle('expanded');
+}
+
+document.getElementById('dayNav').addEventListener('click', function(e) {
+  const tab = e.target.closest('.day-tab');
+  if (!tab) return;
+  const day = tab.dataset.day;
+  document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  document.querySelectorAll('[data-panel]').forEach(p => {
+    p.classList.toggle('hidden', p.dataset.panel !== day);
+  });
+});
+</script>
